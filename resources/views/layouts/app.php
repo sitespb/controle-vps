@@ -39,11 +39,13 @@ $appName = (string) Config::get('app.name', 'Controle VPS');
       x-data="{
           sidebarOpen: false,
           sidebarCollapsed: localStorage.getItem('sidebarCollapsed') === 'true',
+          sidebarReady: false,
           toggleSidebar() {
               this.sidebarCollapsed = !this.sidebarCollapsed;
               localStorage.setItem('sidebarCollapsed', this.sidebarCollapsed);
           }
-      }">
+      }"
+      x-init="$nextTick(() => sidebarReady = true)">
 
     <!-- Botao de menu no mobile (abaixo de lg) -->
     <button type="button"
@@ -73,8 +75,11 @@ $appName = (string) Config::get('app.name', 'Controle VPS');
         'appName'     => $appName,
     ]) ?>
 
-    <div class="transition-all duration-300 min-h-screen flex flex-col"
-         :class="sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'">
+    <div class="min-h-screen flex flex-col"
+         :class="[
+             sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64',
+             sidebarReady ? 'transition-all duration-300' : ''
+         ]">
 
         <?= View::partial('partials/topbar', [
             'pageTitle'     => $title ?? '',
