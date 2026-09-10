@@ -69,8 +69,7 @@ $metricCell = static function (?float $value, string $metric): string {
 <!-- Cabecalho da pagina -->
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <div>
-        <h2 class="text-2xl font-bold text-gray-900">Servidores</h2>
-        <p class="text-sm text-gray-600 mt-1">
+        <p class="text-sm text-gray-600">
             <?= (int) $summary['total'] ?> cadastrado(s) &middot;
             <span class="text-green-700 font-medium"><?= (int) $summary['online'] ?> online</span> &middot;
             <span class="<?= $summary['offline'] > 0 ? 'text-red-700 font-medium' : '' ?>"><?= (int) $summary['offline'] ?> offline</span>

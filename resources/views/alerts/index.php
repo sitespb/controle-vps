@@ -21,8 +21,7 @@ $status = $filters['status'] ?? 'active';
 ?>
 
 <div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">Alertas</h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Gerados automaticamente pelas regras de limite, disponibilidade e SSL &mdash;
         e resolvidos sozinhos quando a condição normaliza.
     </p>

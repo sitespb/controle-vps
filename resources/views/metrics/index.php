@@ -29,8 +29,7 @@ foreach ($servers as $server) {
 ?>
 
 <div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">Métricas</h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Histórico coletado a cada <?= (int) round((int) Config::get('monitoring.agent_interval', 300) / 60) ?> minuto(s),
         mantido por <?= (int) Config::get('monitoring.retention.metrics', 30) ?> dias.
     </p>

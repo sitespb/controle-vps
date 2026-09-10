@@ -18,8 +18,7 @@ use App\Core\View;
         </svg>
         Voltar para usuários
     </a>
-    <h2 class="text-2xl font-bold text-gray-900">Editar <?= e($user['name']) ?></h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Cadastrado em <?= e(format_datetime($user['created_at'])) ?>
         &middot; último acesso <?= $user['last_login_at'] === null ? 'nunca' : e(time_ago($user['last_login_at'])) ?>
         <?php if ($user['last_login_ip'] !== null) : ?>

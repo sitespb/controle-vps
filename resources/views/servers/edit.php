@@ -20,8 +20,7 @@ use App\Core\View;
         </svg>
         Voltar para o servidor
     </a>
-    <h2 class="text-2xl font-bold text-gray-900">Editar <?= e($server['name']) ?></h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Alterar estes dados não afeta o agente instalado nem invalida o token atual.
     </p>
 </div>

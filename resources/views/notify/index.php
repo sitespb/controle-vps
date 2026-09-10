@@ -30,8 +30,7 @@ $dica = 'text-xs text-gray-500 mt-1';
 ?>
 
 <div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">Avisos</h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Receba um aviso quando um site sair do ar. Um monitoramento que ninguém olha não avisa nada.
     </p>
 </div>

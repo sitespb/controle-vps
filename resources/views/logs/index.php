@@ -24,8 +24,7 @@ $hasFilters = array_filter($filters, static fn ($v): bool => $v !== '' && $v !==
 ?>
 
 <div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">Logs do sistema</h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Login, alterações de cadastro, regeneração de token, comunicação dos agentes e erros de API.
     </p>
 </div>

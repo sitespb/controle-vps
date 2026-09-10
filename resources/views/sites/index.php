@@ -69,8 +69,7 @@ $ehDuplicado  = static fn (string $dominio): bool => \in_array($dominio, $duplic
 ?>
 
 <div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">Sites</h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         <?= number_format($summary['total'], 0, ',', '.') ?> domínio(s) descoberto(s) automaticamente &middot;
         <span class="text-green-700 font-medium"><?= number_format($summary['online'], 0, ',', '.') ?> online</span> &middot;
         <span class="<?= $summary['offline'] > 0 ? 'text-red-700 font-medium' : '' ?>"><?= number_format($summary['offline'], 0, ',', '.') ?> offline</span> &middot;

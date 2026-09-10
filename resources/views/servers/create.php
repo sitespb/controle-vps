@@ -16,8 +16,7 @@ use App\Core\View;
         </svg>
         Voltar para servidores
     </a>
-    <h2 class="text-2xl font-bold text-gray-900">Novo servidor</h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Ao salvar, o painel gera uma identificação única e um token seguro, e mostra as instruções de instalação do agente.
     </p>
 </div>

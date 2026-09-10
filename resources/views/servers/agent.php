@@ -22,8 +22,7 @@ $hasToken = $token !== null && $token !== '';
         </svg>
         Voltar para <?= e($server['name']) ?>
     </a>
-    <h2 class="text-2xl font-bold text-gray-900">Agente de monitoramento</h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Instale o agente no VPS para que ele passe a enviar métricas, serviços e a lista de domínios.
     </p>
 </div>

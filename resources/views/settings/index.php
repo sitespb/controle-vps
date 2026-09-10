@@ -15,8 +15,7 @@
 ?>
 
 <div class="mb-6">
-    <h2 class="text-2xl font-bold text-gray-900">Configurações do sistema</h2>
-    <p class="text-sm text-gray-600 mt-1">
+    <p class="text-sm text-gray-600">
         Limites de alerta, coleta e retenção. As alterações passam a valer na próxima avaliação,
         sem precisar reiniciar nada.
     </p>

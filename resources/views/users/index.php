@@ -12,8 +12,7 @@ $currentId = (int) ($currentUser['id'] ?? 0);
 
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <div>
-        <h2 class="text-2xl font-bold text-gray-900">Usuários</h2>
-        <p class="text-sm text-gray-600 mt-1">
+        <p class="text-sm text-gray-600">
             <strong>Administrador</strong> tem acesso completo.
             <strong>Operador</strong> visualiza servidores, sites e alertas, sem alterar cadastros.
         </p>

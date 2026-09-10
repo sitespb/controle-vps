@@ -17,7 +17,6 @@ use App\Core\View;
         </svg>
         Voltar para usuários
     </a>
-    <h2 class="text-2xl font-bold text-gray-900">Novo usuário</h2>
 </div>
 
 <div class="max-w-3xl">
