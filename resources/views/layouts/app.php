@@ -75,7 +75,7 @@ $appName = (string) Config::get('app.name', 'Controle VPS');
         'appName'     => $appName,
     ]) ?>
 
-    <div class="min-h-screen flex flex-col"
+    <div x-cloak class="min-h-screen flex flex-col"
          :class="[
              sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64',
              sidebarReady ? 'transition-all duration-300' : ''

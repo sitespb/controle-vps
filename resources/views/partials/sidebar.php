@@ -19,7 +19,7 @@ $navClass = static function (bool $active): string {
         : 'text-gray-300 hover:bg-gray-800 hover:text-white';
 };
 ?>
-<aside id="sidebar" class="fixed top-0 left-0 h-full bg-gray-900 text-white z-40 flex flex-col"
+<aside id="sidebar" x-cloak class="fixed top-0 left-0 h-full bg-gray-900 text-white z-40 flex flex-col"
        :class="[
            sidebarCollapsed ? 'w-20' : 'w-64',
            sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
