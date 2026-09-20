@@ -124,10 +124,9 @@ final class App
             return Response::apiError($e->getMessage(), $e->statusCode(), '', $e->details());
         }
 
-        // 401 no navegador significa "faca login".
+        // 401 no navegador significa "faca login". Sem aviso: a propria tela
+        // de login ja diz o que fazer, e a mensagem so ocupava espaco.
         if ($e->statusCode() === 401) {
-            Session::flash('warning', 'Entre na sua conta para continuar.');
-
             return Response::redirect(url('/login'));
         }
 

@@ -92,13 +92,4 @@ $turnstileKey = $turnstileKey ?? '';
     <?php if ($turnstileKey !== '') : ?>
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <?php endif; ?>
-
-    <div class="mt-6 pt-5 border-t border-gray-200">
-        <p class="text-xs text-gray-500 leading-relaxed">
-            Esqueceu a senha? Um administrador pode redefini-la em
-            <span class="font-medium text-gray-700">Configurações &rsaquo; Usuários</span>,
-            ou pelo console:
-            <code class="px-1 py-0.5 bg-gray-100 rounded text-[11px]">php bin/console.php user:password</code>
-        </p>
-    </div>
 </div>
