@@ -166,8 +166,11 @@ final class HttpCheckService
             CURLOPT_SSL_VERIFYPEER => false,
             CURLOPT_SSL_VERIFYHOST => 0,
             CURLOPT_CERTINFO       => true,
-            // Baixa apenas o suficiente para inspecionar o <head>.
-            CURLOPT_RANGE          => '0-65535',
+            // Sem CURLOPT_RANGE, de proposito: o LiteSpeed Cache nao atende
+            // requisicao com Range, e o WordPress montava a pagina do zero a
+            // cada verificacao - 10 s+ num servidor carregado, gravado como
+            // offline. O servidor ignorava o Range (200, pagina inteira), entao
+            // ele nao economizava nada. Ver docs/INCIDENTES.md (23/10/2026).
             CURLOPT_HTTPHEADER     => ['Accept: text/html,application/xhtml+xml', 'Cache-Control: no-cache'],
         ]);
 

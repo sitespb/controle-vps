@@ -47,7 +47,7 @@ if (\PHP_SAPI !== 'cli') {
  * correcao. AgentApiTest::testVersaoDoAgenteAcompanhaATagPublicada guarda o
  * alinhamento entre os tres arquivos.
  */
-const AGENT_VERSION = '1.2.2';
+const AGENT_VERSION = '1.2.3';
 
 require __DIR__ . '/lib/Config.php';
 require __DIR__ . '/lib/Logger.php';
