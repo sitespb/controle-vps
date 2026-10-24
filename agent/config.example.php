@@ -84,7 +84,7 @@ return [
      */
     'CHECK_CONCURRENCY' => 10,
 
-    'CHECK_TIMEOUT'         => 10, // segundos por dominio
+    'CHECK_TIMEOUT'         => 15, // segundos por dominio
     'CHECK_CONNECT_TIMEOUT' => 5,
 
     /**

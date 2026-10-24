@@ -43,3 +43,8 @@ Desktop.ini
 # Documentacao de terceiros usada como referencia local (846 KB).
 # Nao e nossa para redistribuir, e o repositorio e publico.
 /.agents/ryzeapi-full.txt
+
+# Registro operacional dos incidentes: IPs, hostnames, dominios de clientes,
+# bancos e usuarios de banco, protecoes de cada site. Fica so na maquina local,
+# porque o repositorio e publico.
+/docs/INCIDENTES.md

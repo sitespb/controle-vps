@@ -116,7 +116,7 @@ Etapas válidas em `--only`: `heartbeat`, `metrics`, `services`, `sites`.
 | Chave | Padrão | Descrição |
 |---|---|---|
 | `CHECK_CONCURRENCY` | 10 | Domínios verificados em paralelo |
-| `CHECK_TIMEOUT` | 10 | Segundos por domínio |
+| `CHECK_TIMEOUT` | 15 | Segundos por domínio |
 | `SSL_FALLBACK` | `true` | Leitura TLS alternativa quando o cURL não traz o certificado |
 | `SSL_FALLBACK_LIMIT` | 100 | Teto de inspeções extras por ciclo |
 

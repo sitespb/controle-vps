@@ -251,9 +251,10 @@ Servidor com muitos domínios. Ajuste no `config.php`:
 
 ```php
 'CHECK_CONCURRENCY' => 20,   // mais paralelismo (cuidado com CPU baixa)
-'CHECK_TIMEOUT'     => 6,    // desiste mais cedo de site lento
 'SSL_FALLBACK'      => false, // desliga a inspeção TLS extra
 ```
+
+Evite baixar o `CHECK_TIMEOUT` para ganhar tempo: abaixo de 15 s um site lento mas no ar vira "offline", e o tempo gravado no histórico passa a ser o próprio timeout (tempos grudados em 10.0xx ms). Dois casos reais: `clubevanilla.com` (PROGRESS.md §15) e um WordPress do servidor #4 em 23/10/2026.
 
 Meça:
 
@@ -262,6 +263,46 @@ time php /opt/controle-vps-agent/agent.php
 ```
 
 O ciclo deve terminar **bem antes** do intervalo do cron.
+
+---
+
+### O agente sobrecarrega o VPS monitorado (CPU e I/O a 100%)
+
+Sintoma típico: load muito acima do número de vCPUs, `wa` (I/O wait) alto, dezenas de `lsphp` aparecendo juntos, sempre **no minuto em que o cron dispara**. O servidor monitorado fica lento para os visitantes.
+
+**A etapa pesada é `sites`, não `metrics`.** `metrics` só lê `/proc`. A etapa `sites` faz três coisas caras:
+
+| Etapa | Custo | Como limitar |
+|---|---|---|
+| Verificação HTTP de cada domínio | N requisições simultâneas = N workers PHP na origem | `CHECK_CONCURRENCY` |
+| `du -sb` no `document_root` de cada site | Leitura massiva de disco | Cache de 1 h embutido; use `ionice -c 3` |
+| Fallback TLS (abre 2ª conexão) | Handshake extra por domínio | `SSL_FALLBACK => false` |
+
+Em host de 4 vCPU com 50+ domínios, **não** rode a etapa de sites a cada 5 minutos. Use uma linha separada, menos frequente e com prioridade ociosa:
+
+```cron
+# métricas leves continuam a cada 5 min
+*/5 * * * * /usr/bin/php /opt/controle-vps-agent/agent.php --only=metrics >> /opt/controle-vps-agent/logs/cron.log 2>&1
+
+# sites a cada 30 min, deslocado do WP-Cron, cedendo a vez ao visitante no disco
+10,40 * * * * ionice -c 3 /usr/bin/php /opt/controle-vps-agent/agent.php --only=sites >> /opt/controle-vps-agent/logs/cron.log 2>&1
+```
+
+E reduza a simultaneidade no `config.php`:
+
+```php
+'CHECK_CONCURRENCY' => 4,   // 10 é agressivo para 4 vCPUs
+```
+
+> **Não use `nice -n 19` nessa linha.** Ele rebaixa a CPU do processo do agente, e num servidor carregado o agente fica parado enquanto o relógio do cURL continua contando: sites servidos pelo cache em 0,3 s foram gravados com 4,4 s e caíram em "atenção" (acima do `slow_response` de 3 s). O `ionice -c 3` basta: o que pesa no disco é o `du`, e o que pesava na CPU era o `Range` das verificações HTTP, removido na v1.2.3 (caso de 23/10/2026, no registro local de incidentes).
+>
+> `ionice` é do pacote `util-linux`, presente por padrão no Ubuntu. Valide antes de confiar no cron: `ionice -c 3 /usr/bin/php -r 'echo "ok";'`
+
+**Se o agente for anterior à v1.2.3**, atualize antes de qualquer ajuste de cron: até a v1.2.2 cada verificação HTTP enviava `Range: bytes=0-65535`, que o LiteSpeed Cache não atende — toda checagem fazia o WordPress montar a página do zero, e com ~50 domínios isso era a maior parte da carga da etapa `sites`.
+
+**Cuidado com o efeito colateral:** restringir o agente a `--only=metrics` mantém o servidor *online* no painel (`metrics` atualiza `last_seen_at`), mas **congela o status de todos os sites** — só o endpoint `sites` os atualiza. Foi exatamente isso que fez um domínio sadio aparecer como "offline" por mais de 24 horas.
+
+Se o load continuar subindo, reduza `CHECK_CONCURRENCY` para 2 ou passe a etapa de sites para 1× por hora (`10 * * * *`).
 
 ---
 
