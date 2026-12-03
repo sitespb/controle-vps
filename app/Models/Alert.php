@@ -26,6 +26,9 @@ final class Alert extends Model
     public const TYPE_SSL_EXPIRING       = 'ssl_expiring';
     public const TYPE_SSL_EXPIRED        = 'ssl_expired';
 
+    /** O site responde, mas a visita nao chega a este servidor (prova de entrega). */
+    public const TYPE_SITE_HOSTED_ELSEWHERE = 'site_hosted_elsewhere';
+
     public const STATUS_OPEN         = 'open';
     public const STATUS_ACKNOWLEDGED = 'acknowledged';
     public const STATUS_RESOLVED     = 'resolved';
@@ -45,6 +48,7 @@ final class Alert extends Model
             self::TYPE_SITE_OFFLINE       => 'Site offline',
             self::TYPE_SSL_EXPIRING       => 'SSL vencendo',
             self::TYPE_SSL_EXPIRED        => 'SSL expirado',
+            self::TYPE_SITE_HOSTED_ELSEWHERE => 'Hospedado em outro servidor',
         ];
     }
 

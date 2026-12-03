@@ -95,6 +95,17 @@ return [
     'SSL_TIMEOUT'        => 6,
     'SSL_FALLBACK_LIMIT' => 100,
 
+    /**
+     * Prova de entrega: confere no log de acesso deste servidor se a visita
+     * do agente chegou aqui. Quando o site responde mas a visita nao chega,
+     * o dominio foi apontado para outra hospedagem e o painel avisa.
+     *
+     * HOSTING_PROBE_WAIT: segundos de espera antes de ler os logs, para o
+     * servidor web gravar as ultimas linhas.
+     */
+    'HOSTING_PROBE'      => true,
+    'HOSTING_PROBE_WAIT' => 5,
+
     // -----------------------------------------------------------------------
     // LOG LOCAL
     // -----------------------------------------------------------------------

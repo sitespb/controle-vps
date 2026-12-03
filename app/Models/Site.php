@@ -13,9 +13,14 @@ final class Site extends Model
 
     protected static array $fillable = [
         'server_id', 'domain', 'url', 'status', 'http_status', 'response_time',
-        'https_available', 'ip', 'php_version', 'wordpress_detected', 'wordpress_version',
+        'https_available', 'ip', 'hosting_status', 'hosting_detail', 'php_version', 'wordpress_detected', 'wordpress_version',
         'document_root', 'last_error', 'last_check_at', 'last_online_at', 'discovered', 'is_demo',
     ];
+
+    // Prova de entrega (sites.hosting_status), vinda do agente v1.2.4+.
+    public const HOSTING_HERE      = 'here';
+    public const HOSTING_ELSEWHERE = 'elsewhere';
+    public const HOSTING_UNKNOWN   = 'unknown';
 
     public const STATUS_ONLINE  = 'online';
     public const STATUS_WARNING = 'warning';

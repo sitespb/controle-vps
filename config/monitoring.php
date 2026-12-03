@@ -73,6 +73,16 @@ return [
         'offline_confirmations' => Env::int('OFFLINE_CONFIRMATIONS', 3),
     ],
 
+    /*
+     * Prova de entrega (agente v1.2.4+): coletas SEGUIDAS em que o site
+     * respondeu mas a visita nao chegou a este servidor, antes do aviso
+     * "hospedado em outro servidor". Uma coleta sem conclusao (Cloudflare
+     * barrou, cache) interrompe a sequencia: sem prova, nao se acusa o cliente.
+     */
+    'hosting' => [
+        'confirmations' => Env::int('HOSTING_CONFIRMATIONS', 3),
+    ],
+
     /* Intervalo esperado de coleta do agente, em segundos. */
     'agent_interval' => Env::int('AGENT_INTERVAL', 300),
 
@@ -85,7 +95,7 @@ return [
      * duas pontas andam sempre no mesmo passo.
      */
     'agent_repo' => Env::get('AGENT_REPO', 'sitespb/controle-vps'),
-    'agent_ref'  => Env::get('AGENT_REF', 'v1.2.3'),
+    'agent_ref'  => Env::get('AGENT_REF', 'v1.2.4'),
 
     /* Sem heartbeat por este periodo (segundos) => servidor OFFLINE. */
     'server_offline_after' => Env::int('SERVER_OFFLINE_AFTER', 600),

@@ -52,15 +52,51 @@ final class NotificationService
      */
     public static function siteOffline(int $siteId, string $domain, ?int $httpStatus, ?string $error): array
     {
+        return self::notify(
+            NotificationLog::EVENT_SITE_OFFLINE,
+            $siteId,
+            $domain,
+            self::offlineMessage($domain, $httpStatus, $error),
+            true
+        );
+    }
+
+    /**
+     * Avisa que o site passou a ser servido por outra hospedagem.
+     *
+     * Sem a janela por dominio: quem chama (AlertService::evaluateHosting) so
+     * dispara quando o alerta ABRE, entao nao ha repeticao a conter. Aplicar a
+     * janela aqui calaria este aviso so porque o site caiu horas antes.
+     *
+     * @return array<string,string> canal => resultado (sent|skipped|failed)
+     */
+    public static function siteHostedElsewhere(int $siteId, string $domain, string $serverName): array
+    {
+        return self::notify(
+            NotificationLog::EVENT_SITE_HOSTED_ELSEWHERE,
+            $siteId,
+            $domain,
+            self::hostedElsewhereMessage($siteId, $domain, $serverName),
+            false
+        );
+    }
+
+    /**
+     * @param  array{subject:string,text:string,html:string} $message
+     * @return array<string,string>
+     */
+    private static function notify(string $event, int $siteId, string $domain, array $message, bool $useWindow): array
+    {
         $result = [];
 
         foreach ([SecureSetting::SCOPE_EMAIL, SecureSetting::SCOPE_WHATSAPP] as $channel) {
             try {
-                $result[$channel] = self::dispatch($channel, $siteId, $domain, $httpStatus, $error);
+                $result[$channel] = self::dispatch($channel, $event, $siteId, $domain, $message, $useWindow);
             } catch (\Throwable $e) {
                 $result[$channel] = 'failed';
 
-                Logger::error('Falha ao processar aviso de site offline: ' . $e->getMessage(), [
+                Logger::error('Falha ao processar aviso: ' . $e->getMessage(), [
+                    'event'   => $event,
                     'channel' => $channel,
                     'domain'  => $domain,
                 ]);
@@ -70,12 +106,14 @@ final class NotificationService
         return $result;
     }
 
+    /** @param array{subject:string,text:string,html:string} $message */
     private static function dispatch(
         string $channel,
+        string $event,
         int $siteId,
         string $domain,
-        ?int $httpStatus,
-        ?string $error
+        array $message,
+        bool $useWindow
     ): string {
         if (!SecureSetting::isEnabled($channel)) {
             return 'disabled';
@@ -91,7 +129,7 @@ final class NotificationService
         if (Site::isNotifyMuted($siteId)) {
             NotificationLog::record([
                 'channel'   => $channel,
-                'event'     => NotificationLog::EVENT_SITE_OFFLINE,
+                'event'     => $event,
                 'site_id'   => $siteId,
                 'domain'    => $domain,
                 'recipient' => '-',
@@ -103,10 +141,10 @@ final class NotificationService
         }
 
         // Porta 3 - ja avisamos ha pouco.
-        if (NotificationLog::sentRecentlyFor($channel, $domain, self::windowMinutes())) {
+        if ($useWindow && NotificationLog::sentRecentlyFor($channel, $domain, self::windowMinutes())) {
             NotificationLog::record([
                 'channel'   => $channel,
-                'event'     => NotificationLog::EVENT_SITE_OFFLINE,
+                'event'     => $event,
                 'site_id'   => $siteId,
                 'domain'    => $domain,
                 'recipient' => '-',
@@ -121,7 +159,7 @@ final class NotificationService
         if (NotificationLog::sentInLastHour($channel) >= self::hourlyCap()) {
             NotificationLog::record([
                 'channel'   => $channel,
-                'event'     => NotificationLog::EVENT_SITE_OFFLINE,
+                'event'     => $event,
                 'site_id'   => $siteId,
                 'domain'    => $domain,
                 'recipient' => '-',
@@ -136,8 +174,7 @@ final class NotificationService
             return 'skipped';
         }
 
-        $message = self::offlineMessage($domain, $httpStatus, $error);
-        $enviou  = false;
+        $enviou = false;
 
         foreach ($recipients as $recipient) {
             $outcome = $channel === SecureSetting::SCOPE_EMAIL
@@ -146,7 +183,7 @@ final class NotificationService
 
             NotificationLog::record([
                 'channel'   => $channel,
-                'event'     => NotificationLog::EVENT_SITE_OFFLINE,
+                'event'     => $event,
                 'site_id'   => $siteId,
                 'domain'    => $domain,
                 'recipient' => $recipient,
@@ -340,6 +377,43 @@ final class NotificationService
 
         return [
             'subject' => sprintf('[Controle VPS] %s está fora do ar', $domain),
+            'text'    => $texto,
+            'html'    => $html,
+        ];
+    }
+
+    /** @return array{subject:string,text:string,html:string} */
+    private static function hostedElsewhereMessage(int $siteId, string $domain, string $serverName): array
+    {
+        $quando = format_datetime(now_string());
+        $url    = rtrim((string) Config::get('app.url', ''), '/') . '/sites/' . $siteId;
+
+        $texto = "*{$domain} mudou de hospedagem?*\n\n"
+            . "O site continua no ar, mas as visitas não estão chegando ao servidor {$serverName}.\n"
+            . "O domínio (ou a origem no Cloudflare) provavelmente passou a apontar para outra hospedagem.\n"
+            . "Detectado em {$quando}.\n\n"
+            . "Painel: {$url}\n\n"
+            . 'Este aviso é enviado uma vez. Se a mudança foi combinada, reconheça o alerta na tela de Alertas.';
+
+        $html = self::htmlWrapper(
+            $domain . ' mudou de hospedagem?',
+            sprintf(
+                '<p>O site <strong>%s</strong> continua no ar, mas as visitas <strong>não estão chegando</strong> '
+                . 'ao servidor <strong>%s</strong>.</p>'
+                . '<p>O domínio (ou a origem no Cloudflare) provavelmente passou a apontar para outra hospedagem.</p>'
+                . '<p>Detectado em %s.</p>'
+                . '<p><a href="%s" style="color:#ea580c">Abrir o site no painel</a></p>'
+                . '<p style="color:#6b7280;font-size:13px">Este aviso é enviado uma vez. Se a mudança foi combinada, '
+                . '<strong>reconheça</strong> o alerta na tela de Alertas.</p>',
+                e($domain),
+                e($serverName),
+                e($quando),
+                e($url)
+            )
+        );
+
+        return [
+            'subject' => sprintf('[Controle VPS] %s mudou de hospedagem?', $domain),
             'text'    => $texto,
             'html'    => $html,
         ];

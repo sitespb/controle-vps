@@ -337,6 +337,30 @@ final class AgentApiTest extends TestCase
         $this->assertEquals(60, (int) $cert['days_remaining']);
     }
 
+    public function testProvaDeEntregaChegaPelaApi(): void
+    {
+        $response = $this->postAsAgent('/api/v1/agent/sites', [
+            'sites' => [
+                [
+                    'domain'         => 'aqui.com.br',
+                    'http_status'    => 200,
+                    'hosting'        => 'here',
+                    'hosting_detail' => 'visita registrada em aqui.com.br.access_log',
+                ],
+                [
+                    'domain'         => 'mudou.com.br',
+                    'http_status'    => 200,
+                    'hosting'        => 'elsewhere',
+                    'hosting_detail' => 'a visita nao chegou a este servidor',
+                ],
+            ],
+        ]);
+
+        $this->assertStatus(200, $response);
+        $this->assertEquals('here', Site::findByServerAndDomain($this->serverId, 'aqui.com.br')['hosting_status']);
+        $this->assertEquals('elsewhere', Site::findByServerAndDomain($this->serverId, 'mudou.com.br')['hosting_status']);
+    }
+
     public function testReenvioDaMesmaListaAtualizaSemDuplicar(): void
     {
         $payload = ['sites' => [['domain' => 'idempotente.com.br', 'http_status' => 200]]];

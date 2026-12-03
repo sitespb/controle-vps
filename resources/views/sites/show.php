@@ -44,6 +44,11 @@ $ranges    = [6 => '6 h', 24 => '24 h', 72 => '3 dias', 168 => '7 dias'];
                 Hospedado em
                 <a href="<?= e(url('/servidores/' . $site['server_id'])) ?>" class="text-gray-900 hover:text-primary font-medium"><?= e($site['server_name']) ?></a>
                 &middot; verificado <?= e(time_ago($site['last_check_at'])) ?>
+                <?php if (($site['hosting_status'] ?? null) === 'here') : ?>
+                    &middot; <span class="text-green-700">visitas chegando a este servidor</span>
+                <?php elseif (($site['hosting_status'] ?? null) === 'unknown') : ?>
+                    &middot; <span class="text-gray-500" title="<?= e((string) ($site['hosting_detail'] ?? '')) ?>">hospedagem não confirmada</span>
+                <?php endif; ?>
             </p>
         </div>
 
@@ -59,6 +64,36 @@ $ranges    = [6 => '6 h', 24 => '24 h', 72 => '3 dias', 168 => '7 dias'];
         <?php endif; ?>
     </div>
 </div>
+
+<!-- ======================================================================
+     HOSPEDADO EM OUTRO LUGAR - prova de entrega do agente (v1.2.4+)
+     ======================================================================
+     O agente visitou o dominio e a visita nao chegou a este servidor. Fica
+     no topo pelo mesmo motivo do aviso de duplicado: o status, o SSL e o
+     tempo de resposta abaixo descrevem o site de OUTRA hospedagem.
+     ====================================================================== -->
+<?php if (($site['hosting_status'] ?? null) === 'elsewhere') : ?>
+    <div class="bg-orange-50 border-orange-200 border rounded-xl p-5 mb-6">
+        <div class="flex items-start gap-3">
+            <svg class="h-5 w-5 flex-shrink-0 mt-0.5 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <path d="M12 9v4M12 17h.01" />
+            </svg>
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-orange-900">As visitas a este site não estão chegando a este servidor.</p>
+                <p class="text-xs text-orange-800 mt-1 leading-relaxed">
+                    O site responde, mas o agente de <strong><?= e($site['server_name']) ?></strong> não encontrou a própria
+                    visita no log de acesso do servidor. O domínio &mdash; ou a origem no Cloudflare &mdash; provavelmente
+                    passou a apontar para outra hospedagem. O status, o SSL e o tempo de resposta desta página
+                    descrevem o site que está no ar <em>lá</em>, e não os arquivos deste servidor.
+                </p>
+                <p class="text-xs text-orange-700 mt-3">
+                    Se a mudança foi combinada, reconheça o alerta em <a href="<?= e(url('/alertas')) ?>" class="underline">Alertas</a>.
+                </p>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
 
 <!-- ======================================================================
      DUPLICADO - mesmo dominio em mais de um servidor

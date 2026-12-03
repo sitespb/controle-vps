@@ -15,7 +15,7 @@ final class SiteCheck extends Model
     protected static bool $timestamps = false;
 
     protected static array $fillable = [
-        'site_id', 'status', 'http_status', 'response_time', 'error', 'status_changed', 'created_at',
+        'site_id', 'status', 'http_status', 'response_time', 'error', 'hosting_status', 'status_changed', 'created_at',
     ];
 
     /** @return array<int,array<string,mixed>> */
@@ -128,6 +128,38 @@ final class SiteCheck extends Model
 
         foreach ($rows as $row) {
             if ((string) $row['status'] !== Site::STATUS_OFFLINE) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * As ultimas N verificacoes deste site disseram, TODAS, que a visita nao
+     * chegou a este servidor?
+     *
+     * Mesmo raciocinio de offlineConfirmed(): uma coleta isolada pode errar
+     * (log rotacionado no meio do ciclo), e o aviso acusa o cliente de ter
+     * mudado de hospedagem - nao pode sair sem confirmacao. Uma coleta sem
+     * conclusao (`unknown`) ou sem o dado (agente antigo) interrompe a
+     * sequencia.
+     */
+    public static function hostingElsewhereConfirmed(int $siteId, int $confirmations): bool
+    {
+        $confirmations = max(1, $confirmations);
+
+        $rows = Database::select(
+            'SELECT hosting_status FROM site_checks WHERE site_id = ? ORDER BY id DESC LIMIT ' . $confirmations,
+            [$siteId]
+        );
+
+        if (\count($rows) < $confirmations) {
+            return false;
+        }
+
+        foreach ($rows as $row) {
+            if ((string) $row['hosting_status'] !== Site::HOSTING_ELSEWHERE) {
                 return false;
             }
         }

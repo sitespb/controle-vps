@@ -31,6 +31,8 @@ final class NotificationLog
 
     public const EVENT_SITE_OFFLINE = 'site_offline';
 
+    public const EVENT_SITE_HOSTED_ELSEWHERE = 'site_hosted_elsewhere';
+
     public const EVENT_TEST = 'teste';
 
     /**

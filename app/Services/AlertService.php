@@ -43,6 +43,7 @@ final class AlertService
         Alert::TYPE_SITE_OFFLINE,
         Alert::TYPE_SSL_EXPIRING,
         Alert::TYPE_SSL_EXPIRED,
+        Alert::TYPE_SITE_HOSTED_ELSEWHERE,
     ];
 
     /**
@@ -472,6 +473,83 @@ final class AlertService
             $siteId,
             sprintf('Certificado renovado: %d dias restantes.', $daysRemaining)
         );
+    }
+
+    /**
+     * Avalia a prova de entrega: o site e servido por ESTE servidor?
+     *
+     * Existe para avisar quando o cliente leva o site para outra hospedagem
+     * sem avisar. O status HTTP nao percebe: o site continua no ar, so que
+     * em outro lugar, e com Cloudflare na frente nem o IP denuncia.
+     *
+     *   here       resolve o alerta, se houver
+     *   unknown    nao conclui nada: nem abre, nem fecha
+     *   elsewhere  abre o alerta depois de N coletas seguidas
+     *
+     * O aviso por e-mail/WhatsApp sai UMA vez, quando o alerta abre - e nao a
+     * cada coleta, como no offline. O "ciente" do site nao serve aqui: ele e
+     * desfeito sempre que o site esta online, e um site em outra hospedagem
+     * esta online. Para calar o aviso, o operador RECONHECE o alerta: um
+     * alerta reconhecido continua aberto e nao gera envio novo.
+     */
+    public static function evaluateHosting(int $siteId, int $serverId, string $domain, string $hosting): void
+    {
+        if ($hosting === Site::HOSTING_HERE) {
+            self::resolve(
+                Alert::TYPE_SITE_HOSTED_ELSEWHERE,
+                $serverId,
+                $siteId,
+                sprintf('As visitas a %s voltaram a chegar a este servidor.', $domain)
+            );
+
+            return;
+        }
+
+        if ($hosting !== Site::HOSTING_ELSEWHERE) {
+            return;
+        }
+
+        $confirmations = max(1, (int) Config::get('monitoring.hosting.confirmations', 3));
+
+        if (!SiteCheck::hostingElsewhereConfirmed($siteId, $confirmations)) {
+            return;
+        }
+
+        $fingerprint = Alert::fingerprint(Alert::TYPE_SITE_HOSTED_ELSEWHERE, $serverId, $siteId);
+        $jaAberto    = Alert::findOpenByFingerprint($fingerprint) !== null;
+        $server      = Server::find($serverId);
+        $serverName  = (string) ($server['name'] ?? ('#' . $serverId));
+
+        self::raise(
+            Alert::TYPE_SITE_HOSTED_ELSEWHERE,
+            sprintf('%s: hospedado em outro servidor', $domain),
+            sprintf(
+                'O site %s responde, mas as visitas não chegam ao servidor %s há %d verificações seguidas. '
+                . 'O domínio (ou a origem no Cloudflare) provavelmente passou a apontar para outra hospedagem.',
+                $domain,
+                $serverName,
+                $confirmations
+            ),
+            [
+                'server_id' => $serverId,
+                'site_id'   => $siteId,
+                'severity'  => Alert::SEVERITY_WARNING,
+            ]
+        );
+
+        if ($jaAberto) {
+            return;
+        }
+
+        // Mesmo cuidado do offline: falha de envio nao desfaz o alerta gravado.
+        try {
+            NotificationService::siteHostedElsewhere($siteId, $domain, $serverName);
+        } catch (\Throwable $e) {
+            Logger::error('Falha ao enviar aviso de site em outra hospedagem: ' . $e->getMessage(), [
+                'site_id' => $siteId,
+                'domain'  => $domain,
+            ]);
+        }
     }
 
     /**

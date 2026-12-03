@@ -27,9 +27,22 @@ namespace Agent;
  * verificacao do peer fica desligada de proposito nesta sonda. O objetivo
  * aqui e justamente DIAGNOSTICAR o certificado ruim - abortar o handshake
  * esconderia a informacao que queremos reportar.
+ *
+ * ---------------------------------------------------------------------------
+ * CODIGO DE PROVA NO USER-AGENT
+ * ---------------------------------------------------------------------------
+ * Cada dominio recebe um codigo aleatorio (`probe_token`) que vai no
+ * User-Agent da requisicao. Depois, o HostingProbeService procura esse codigo
+ * no log de acesso DESTE servidor: se nao estiver la, a visita foi parar em
+ * outra hospedagem. Vai no User-Agent, e nao no endereco, porque um
+ * `?codigo=...` faria o LiteSpeed Cache ignorar o cache e o WordPress montar
+ * a pagina do zero a cada verificacao - o mesmo estrago que o Range fazia.
  */
 final class HttpCheckService
 {
+    /** Prefixo do codigo de prova; o HostingProbeService procura por ele. */
+    public const PROBE_PREFIX = 'cvps-probe-';
+
     public function __construct(
         private Logger $logger,
         private int $concurrency = 10,
@@ -82,7 +95,9 @@ final class HttpCheckService
             $domain = (string) $site['domain'];
             $url    = 'https://' . $domain . '/';
 
-            $ch = $this->createHandle($url);
+            $site['probe_token'] = self::PROBE_PREFIX . bin2hex(random_bytes(8));
+
+            $ch = $this->createHandle($url, $site['probe_token']);
 
             if ($ch === null) {
                 continue;
@@ -117,7 +132,7 @@ final class HttpCheckService
             $plainHandles = [];
 
             foreach ($retryTry as $index => $site) {
-                $ch = $this->createHandle('http://' . $site['domain'] . '/');
+                $ch = $this->createHandle('http://' . $site['domain'] . '/', (string) $site['probe_token']);
 
                 if ($ch === null) {
                     continue;
@@ -144,8 +159,16 @@ final class HttpCheckService
         return array_values($results);
     }
 
+    /**
+     * Cabecalhos do Cloudflare de cada handle, para o HostingProbeService
+     * saber quando nao da para concluir (desafio, resposta do cache).
+     *
+     * @var array<int,array<string,string>>
+     */
+    private array $edgeHeaders = [];
+
     /** @return \CurlHandle|null */
-    private function createHandle(string $url): ?object
+    private function createHandle(string $url, string $probeToken): ?object
     {
         $ch = curl_init($url);
 
@@ -153,13 +176,27 @@ final class HttpCheckService
             return null;
         }
 
+        $id = spl_object_id($ch);
+        $this->edgeHeaders[$id] = [];
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS      => 3,
             CURLOPT_TIMEOUT        => $this->timeout,
             CURLOPT_CONNECTTIMEOUT => $this->connectTimeout,
-            CURLOPT_USERAGENT      => $this->userAgent,
+            CURLOPT_USERAGENT      => $this->userAgent . ' ' . $probeToken,
+            // Guarda so os cabecalhos que importam, da ULTIMA resposta: num
+            // redirecionamento, a linha de status de cada salto zera a lista.
+            CURLOPT_HEADERFUNCTION => function ($handle, string $line) use ($id): int {
+                if (stripos($line, 'HTTP/') === 0) {
+                    $this->edgeHeaders[$id] = [];
+                } elseif (preg_match('/^(cf-cache-status|cf-mitigated):\s*(\S+)/i', $line, $m) === 1) {
+                    $this->edgeHeaders[$id][strtolower($m[1])] = $m[2];
+                }
+
+                return \strlen($line);
+            },
             CURLOPT_ENCODING       => 'gzip',
             // Ver o comentario no topo: precisamos LER o certificado ruim,
             // nao recusar a conexao por causa dele.
@@ -170,7 +207,7 @@ final class HttpCheckService
             // requisicao com Range, e o WordPress montava a pagina do zero a
             // cada verificacao - 10 s+ num servidor carregado, gravado como
             // offline. O servidor ignorava o Range (200, pagina inteira), entao
-            // ele nao economizava nada. Ver docs/INCIDENTES.md (23/10/2026).
+            // ele nao economizava nada. (Incidente de 23/10/2026.)
             CURLOPT_HTTPHEADER     => ['Accept: text/html,application/xhtml+xml', 'Cache-Control: no-cache'],
         ]);
 
@@ -214,6 +251,12 @@ final class HttpCheckService
         $result['ip']              = filter_var($primary, FILTER_VALIDATE_IP) !== false ? $primary : null;
         $result['url']             = $finalUrl !== '' ? $finalUrl : (($https ? 'https://' : 'http://') . $site['domain']);
         $result['error']           = $status > 0 ? null : ($error !== '' ? $error : 'Sem resposta do dominio');
+
+        $edge = $this->edgeHeaders[spl_object_id($ch)] ?? [];
+        unset($this->edgeHeaders[spl_object_id($ch)]);
+
+        $result['cf_cache_status'] = $edge['cf-cache-status'] ?? null;
+        $result['cf_mitigated']    = $edge['cf-mitigated'] ?? null;
 
         // Certificado, quando a conexao TLS aconteceu.
         if ($https) {

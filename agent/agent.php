@@ -47,7 +47,7 @@ if (\PHP_SAPI !== 'cli') {
  * correcao. AgentApiTest::testVersaoDoAgenteAcompanhaATagPublicada guarda o
  * alinhamento entre os tres arquivos.
  */
-const AGENT_VERSION = '1.2.3';
+const AGENT_VERSION = '1.2.4';
 
 require __DIR__ . '/lib/Config.php';
 require __DIR__ . '/lib/Logger.php';
@@ -60,12 +60,14 @@ require __DIR__ . '/lib/CyberPanelService.php';
 require __DIR__ . '/lib/AaPanelService.php';
 require __DIR__ . '/lib/SiteDiscoveryService.php';
 require __DIR__ . '/lib/HttpCheckService.php';
+require __DIR__ . '/lib/HostingProbeService.php';
 require __DIR__ . '/lib/SslService.php';
 require __DIR__ . '/lib/DiskUsageService.php';
 
 use Agent\ApiClient;
 use Agent\Config;
 use Agent\DiskUsageService;
+use Agent\HostingProbeService;
 use Agent\HttpCheckService;
 use Agent\Logger;
 use Agent\ServerMetricsService;
@@ -313,7 +315,22 @@ try {
                     $config->int('CHECK_CONNECT_TIMEOUT', 5)
                 );
 
+                // Prova de entrega: o tamanho dos logs de acesso ANTES das
+                // visitas, para depois ler so o que elas acrescentaram.
+                $hostingProbe = $config->bool('HOSTING_PROBE', true)
+                    ? new HostingProbeService($logger, $config->int('HOSTING_PROBE_WAIT', 5))
+                    : null;
+                $logSnapshot = $hostingProbe?->snapshot() ?? [];
+
                 $sites = $httpCheck->checkAll($sites);
+
+                if ($hostingProbe !== null) {
+                    $sites = $hostingProbe->verify($sites, $logSnapshot);
+                } else {
+                    foreach (array_keys($sites) as $index) {
+                        unset($sites[$index]['probe_token'], $sites[$index]['cf_cache_status'], $sites[$index]['cf_mitigated']);
+                    }
+                }
 
                 // Plano B para os certificados que o cURL nao entregou.
                 if ($config->bool('SSL_FALLBACK', true)) {
@@ -330,6 +347,17 @@ try {
                     $summary['offline'],
                     $summary['with_ssl']
                 ));
+
+                if ($hostingProbe !== null) {
+                    $hosting = array_count_values(array_column($sites, 'hosting'));
+
+                    $logger->line(sprintf(
+                        '        Hospedagem: %d confirmado(s) aqui, %d em outro servidor, %d sem conclusao.',
+                        $hosting[HostingProbeService::HERE] ?? 0,
+                        $hosting[HostingProbeService::ELSEWHERE] ?? 0,
+                        $hosting[HostingProbeService::UNKNOWN] ?? 0
+                    ));
+                }
             }
 
             if ($dryRun) {

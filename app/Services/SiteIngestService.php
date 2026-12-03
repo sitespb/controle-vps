@@ -162,6 +162,11 @@ final class SiteIngestService
 
         $status = HttpStatusService::classify($httpStatus, $responseTime, $error);
 
+        // Prova de entrega. Agente anterior a v1.2.4 nao manda o campo: fica
+        // null e nada da prova e avaliado.
+        $hosting       = self::hostingOrNull($raw['hosting'] ?? null);
+        $hostingDetail = $hosting === null ? null : self::textOrNull($raw['hosting_detail'] ?? null, 120);
+
         $existing       = Site::findByServerAndDomain($serverId, $domain);
         $previousStatus = $existing['status'] ?? null;
         $now            = now_string();
@@ -175,6 +180,8 @@ final class SiteIngestService
             'response_time'      => $responseTime,
             'https_available'    => !empty($raw['https_available']) ? 1 : 0,
             'ip'                 => self::ipOrNull($raw['ip'] ?? null),
+            'hosting_status'     => $hosting,
+            'hosting_detail'     => $hostingDetail,
             'php_version'        => self::textOrNull($raw['php_version'] ?? null, 20),
             'wordpress_detected' => !empty($raw['wordpress_detected']) ? 1 : 0,
             'wordpress_version'  => self::textOrNull($raw['wordpress_version'] ?? null, 20),
@@ -209,6 +216,7 @@ final class SiteIngestService
             'http_status'    => $httpStatus,
             'response_time'  => $responseTime,
             'error'          => $error,
+            'hosting_status' => $hosting,
             'status_changed' => $statusChanged ? 1 : 0,
             'created_at'     => $now,
         ]);
@@ -225,6 +233,10 @@ final class SiteIngestService
             }
 
             AlertService::evaluateSsl($siteId, $serverId, $domain, $daysRemaining);
+
+            if ($hosting !== null) {
+                AlertService::evaluateHosting($siteId, $serverId, $domain, $hosting);
+            }
         } catch (\Throwable $e) {
             Logger::error('Falha ao avaliar alertas do site: ' . $e->getMessage(), [
                 'site_id' => $siteId,
@@ -327,6 +339,13 @@ final class SiteIngestService
         }
 
         return mb_substr(trim($value), 0, $max);
+    }
+
+    private static function hostingOrNull(mixed $value): ?string
+    {
+        $valid = [Site::HOSTING_HERE, Site::HOSTING_ELSEWHERE, Site::HOSTING_UNKNOWN];
+
+        return \is_string($value) && \in_array($value, $valid, true) ? $value : null;
     }
 
     private static function ipOrNull(mixed $value): ?string

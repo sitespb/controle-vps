@@ -119,6 +119,8 @@ Etapas válidas em `--only`: `heartbeat`, `metrics`, `services`, `sites`.
 | `CHECK_TIMEOUT` | 15 | Segundos por domínio |
 | `SSL_FALLBACK` | `true` | Leitura TLS alternativa quando o cURL não traz o certificado |
 | `SSL_FALLBACK_LIMIT` | 100 | Teto de inspeções extras por ciclo |
+| `HOSTING_PROBE` | `true` | Prova de entrega: confere se a visita ao domínio chega a este servidor |
+| `HOSTING_PROBE_WAIT` | 5 | Segundos de espera antes de ler os logs de acesso |
 
 O `config.php` contém o token: mantenha em **600**, dono **root**, e nunca versione.
 
@@ -164,6 +166,24 @@ Um VPS sem Redis é uma configuração legítima. Nenhum status daqui gera alert
 domínio · URL · HTTP status · tempo de resposta · HTTPS · certificado (emissor, validade, expiração) · IP · versão do PHP · WordPress com versão
 
 **WordPress é detectado no disco** (`wp-includes/version.php`), não no HTML. Um site com cache de página ou com a meta generator removida continua sendo detectado, e a versão exata vem do próprio arquivo. A inspeção do HTML existe só como complemento.
+
+### Prova de entrega (v1.2.4+)
+
+Responder "o site está no ar?" não basta: quando o cliente leva o site para outra hospedagem, ele continua no ar — em outro lugar — e o painel seguiria mostrando "online". Com Cloudflare na frente, nem o IP denuncia a mudança.
+
+Por isso cada verificação leva um código único no User-Agent (`cvps-probe-<16 hex>`), e depois o agente procura esse código **no log de acesso deste servidor**:
+
+| Resultado | Quando | O painel |
+|---|---|---|
+| `here` | o código está no log | resolve o alerta, se houver |
+| `elsewhere` | o site respondeu 2xx/3xx e o código não chegou | depois de **3 coletas seguidas**, abre "Hospedado em outro servidor" e avisa por e-mail/WhatsApp **uma vez** |
+| `unknown` | o Cloudflare desafiou o agente, respondeu do cache, deu 4xx/5xx, ou o domínio não tem log próprio | não conclui nada |
+
+O código vai no User-Agent, e não no endereço, para não furar o cache de página: um `?codigo=` no endereço faria o WordPress montar a página do zero a cada verificação.
+
+Para não ler logs inteiros, o agente anota o tamanho de cada log **antes** das verificações e lê **só o trecho acrescentado** depois delas. Logs procurados: `/home/*/logs/*access_log` (CyberPanel), `/www/wwwlogs/*access_log` e `/www/wwwlogs/*.log` (aaPanel).
+
+**Com Cloudflare, libere os IPs dos servidores** nas regras que desafiam ou bloqueiam acessos (países, robôs): o agente visita os sites a partir do próprio servidor, e uma visita desafiada vira `unknown` — a prova não conclui nada para aquele domínio.
 
 ---
 
